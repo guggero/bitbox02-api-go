@@ -11,14 +11,14 @@ import (
 	"github.com/BitBoxSwiss/bitbox02-api-go/api/firmware/messages"
 	"github.com/BitBoxSwiss/bitbox02-api-go/util/errp"
 	"github.com/BitBoxSwiss/bitbox02-api-go/util/semver"
+	"github.com/btcsuite/btcd/address/v2"
 	"github.com/btcsuite/btcd/btcec/v2"
 	"github.com/btcsuite/btcd/btcec/v2/ecdsa"
 	"github.com/btcsuite/btcd/btcec/v2/schnorr"
-	"github.com/btcsuite/btcd/btcutil"
-	"github.com/btcsuite/btcd/btcutil/psbt"
-	"github.com/btcsuite/btcd/chaincfg"
-	"github.com/btcsuite/btcd/txscript"
-	"github.com/btcsuite/btcd/wire"
+	"github.com/btcsuite/btcd/chaincfg/v2"
+	"github.com/btcsuite/btcd/psbt/v2"
+	"github.com/btcsuite/btcd/txscript/v2"
+	"github.com/btcsuite/btcd/wire/v2"
 	"github.com/davecgh/go-spew/spew"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -134,7 +134,7 @@ func TestPayloadFromPkScript(t *testing.T) {
 			if tt.pkScriptHex != "" {
 				pkScript = unhex(tt.pkScriptHex)
 			} else {
-				addr, err := btcutil.DecodeAddress(tt.address, &chaincfg.MainNetParams)
+				addr, err := address.DecodeAddress(tt.address, &chaincfg.MainNetParams)
 				require.NoError(t, err)
 				pkScript, err = txscript.PayToAddrScript(addr)
 				require.NoError(t, err)
@@ -876,7 +876,7 @@ func TestSimulatorBTCPSBTSendSelfSameAccount(t *testing.T) {
 				sendSelfPub := simulatorPub(t, device, sendSelfPath...)
 				changeRedeemScript := p2wpkhPkScript(changePub)
 				changePkScript := p2shPkScript(changeRedeemScript)
-				changeAddress, err := btcutil.NewAddressScriptHash(changeRedeemScript, &chaincfg.TestNet3Params)
+				changeAddress, err := address.NewAddressScriptHash(changeRedeemScript, &chaincfg.TestNet3Params)
 				require.NoError(t, err)
 
 				// Previous transaction with one output.
@@ -997,7 +997,7 @@ func TestSimulatorBTCPSBTPaymentRequest(t *testing.T) {
 		changePkScript := p2shPkScript(changeRedeemScript)
 		require.NoError(t, err)
 
-		address, err := btcutil.DecodeAddress(
+		address, err := address.DecodeAddress(
 			"tb1q9kvhpyd32aqhpsc8yrdm48gx5dnadq63lservm",
 			&chaincfg.TestNet3Params)
 		require.NoError(t, err)
@@ -1025,8 +1025,7 @@ func TestSimulatorBTCPSBTPaymentRequest(t *testing.T) {
 		require.NoError(t, err)
 		privKey, _ := btcec.PrivKeyFromBytes([]byte("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"))
 		require.NoError(t, err)
-		signature, err := ecdsa.SignCompact(privKey, sighash, true)
-		require.NoError(t, err)
+		signature := ecdsa.SignCompact(privKey, sighash, true)
 		paymentRequest.Signature = signature[1:]
 
 		// Previous transaction with one output.

@@ -11,15 +11,15 @@ import (
 
 	"github.com/BitBoxSwiss/bitbox02-api-go/api/firmware/messages"
 	"github.com/BitBoxSwiss/bitbox02-api-go/util/semver"
+	"github.com/btcsuite/btcd/address/v2"
 	"github.com/btcsuite/btcd/btcec/v2"
 	"github.com/btcsuite/btcd/btcec/v2/ecdsa"
 	"github.com/btcsuite/btcd/btcec/v2/schnorr"
-	"github.com/btcsuite/btcd/btcutil"
-	"github.com/btcsuite/btcd/btcutil/hdkeychain"
-	"github.com/btcsuite/btcd/chaincfg"
-	"github.com/btcsuite/btcd/chaincfg/chainhash"
-	"github.com/btcsuite/btcd/txscript"
-	"github.com/btcsuite/btcd/wire"
+	"github.com/btcsuite/btcd/btcutil/v2/hdkeychain"
+	"github.com/btcsuite/btcd/chaincfg/v2"
+	"github.com/btcsuite/btcd/chainhash/v2"
+	"github.com/btcsuite/btcd/txscript/v2"
+	"github.com/btcsuite/btcd/wire/v2"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/proto"
 )
@@ -27,8 +27,8 @@ import (
 const hardenedKeyStart = 0x80000000
 
 func p2wpkhPkScript(pubkey *btcec.PublicKey) []byte {
-	pubkeyHash := btcutil.Hash160(pubkey.SerializeCompressed())
-	addr, err := btcutil.NewAddressWitnessPubKeyHash(pubkeyHash, &chaincfg.MainNetParams)
+	pubkeyHash := address.Hash160(pubkey.SerializeCompressed())
+	addr, err := address.NewAddressWitnessPubKeyHash(pubkeyHash, &chaincfg.MainNetParams)
 	if err != nil {
 		panic(err)
 	}
@@ -40,7 +40,7 @@ func p2wpkhPkScript(pubkey *btcec.PublicKey) []byte {
 }
 
 func p2trPkScript(xonlyPubkey []byte) []byte {
-	addr, err := btcutil.NewAddressTaproot(xonlyPubkey, &chaincfg.MainNetParams)
+	addr, err := address.NewAddressTaproot(xonlyPubkey, &chaincfg.MainNetParams)
 	if err != nil {
 		panic(err)
 	}
@@ -52,7 +52,7 @@ func p2trPkScript(xonlyPubkey []byte) []byte {
 }
 
 func p2shPkScript(redeemScript []byte) []byte {
-	addr, err := btcutil.NewAddressScriptHash(redeemScript, &chaincfg.MainNetParams)
+	addr, err := address.NewAddressScriptHash(redeemScript, &chaincfg.MainNetParams)
 	if err != nil {
 		panic(err)
 	}
@@ -66,7 +66,7 @@ func p2shPkScript(redeemScript []byte) []byte {
 // P2WSH multisig witnessScript and pubkeyScript from these xpubs, derived at /<0;1>/*.
 // The pubkeys will be sorted lexicographically.
 func multisigP2WSH(threshold int, xpubs []string, change bool, index uint32) ([]byte, []byte) {
-	pubkeys := make([]*btcutil.AddressPubKey, len(xpubs))
+	pubkeys := make([]*address.AddressPubKey, len(xpubs))
 	for i, xpubStr := range xpubs {
 		changeIndex := uint32(0)
 		if change {
@@ -77,20 +77,20 @@ func multisigP2WSH(threshold int, xpubs []string, change bool, index uint32) ([]
 		if err != nil {
 			panic(err)
 		}
-		addrPubKey, err := btcutil.NewAddressPubKey(pubKey.SerializeCompressed(), &chaincfg.MainNetParams)
+		addrPubKey, err := address.NewAddressPubKey(pubKey.SerializeCompressed(), &chaincfg.MainNetParams)
 		if err != nil {
 			panic(err)
 		}
 		pubkeys[i] = addrPubKey
 	}
-	slices.SortFunc(pubkeys, func(a, b *btcutil.AddressPubKey) int {
+	slices.SortFunc(pubkeys, func(a, b *address.AddressPubKey) int {
 		return bytes.Compare(a.ScriptAddress(), b.ScriptAddress())
 	})
 	witnessScript, err := txscript.MultiSigScript(pubkeys, threshold)
 	if err != nil {
 		panic(err)
 	}
-	addr, err := btcutil.NewAddressWitnessScriptHash(chainhash.HashB(witnessScript), &chaincfg.MainNetParams)
+	addr, err := address.NewAddressWitnessScriptHash(chainhash.HashB(witnessScript), &chaincfg.MainNetParams)
 	if err != nil {
 		panic(err)
 	}
